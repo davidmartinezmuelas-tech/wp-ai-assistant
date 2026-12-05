@@ -2,7 +2,7 @@
 
 Plugin de WordPress que resume entradas usando IA (Groq con capa gratuita o la API de Claude). Proyecto de aprendizaje de WordPress y PHP, construido en publico.
 
-Estado: fases 0 a 4 hechas y probadas con API real (Groq gratis y Claude). Falta despliegue.
+Estado: boton "Resumir" en el editor de bloques funcionando, probado con API real (Groq gratis; Claude opcional). Falta despliegue.
 
 ## Requisitos
 
@@ -27,6 +27,7 @@ Parar: `docker compose down`. Borrar tambien los datos: `docker compose down -v`
 - `docker-compose.yml`: WordPress + MariaDB
 - `plugin/ai-summary-assistant/`: el plugin (se monta dentro del contenedor)
 - `docs/`: notas de aprendizaje por fase
+- `tests/`: PHPUnit
 
 ## Fases
 

@@ -35,6 +35,11 @@ final class RestController {
 						'minimum'           => 1,
 						'sanitize_callback' => 'absint',
 					),
+					// Opcional: contenido actual del editor (puede no estar guardado aun).
+					'content' => array(
+						'required' => false,
+						'type'     => 'string',
+					),
 				),
 			)
 		);
@@ -50,6 +55,14 @@ final class RestController {
 	}
 
 	/**
+	 * Texto a resumir: el enviado por el editor si hay, y si no el guardado en la base de datos.
+	 * Quien envia el texto ya tiene permiso de edicion (can_summarize), asi que no se amplia el acceso.
+	 */
+	public static function pick_text( mixed $from_request, string $stored ): string {
+		return is_string( $from_request ) && '' !== trim( $from_request ) ? $from_request : $stored;
+	}
+
+	/**
 	 * @return \WP_REST_Response|\WP_Error
 	 */
 	public function handle( \WP_REST_Request $request ) {
@@ -59,7 +72,7 @@ final class RestController {
 		}
 
 		try {
-			$summary = $this->summarizer->summarize( $post->post_content );
+			$summary = $this->summarizer->summarize( self::pick_text( $request->get_param( 'content' ), $post->post_content ) );
 		} catch ( \RuntimeException $e ) {
 			return new \WP_Error( 'aisa_failed', $e->getMessage(), array( 'status' => 422 ) );
 		}

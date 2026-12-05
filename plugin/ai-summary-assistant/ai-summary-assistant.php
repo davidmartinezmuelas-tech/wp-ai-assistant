@@ -2,7 +2,7 @@
 /**
  * Plugin Name: AI Summary Assistant
  * Description: Genera resumenes de entradas con la API de Claude. Proyecto de aprendizaje de WordPress/PHP.
- * Version: 0.5.0
+ * Version: 0.6.0
  * Requires PHP: 8.1
  * Author: David Martinez Muelas
  * License: GPL-2.0-or-later
@@ -16,7 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AISA_VERSION', '0.5.0' );
+define( 'AISA_VERSION', '0.6.0' );
+define( 'AISA_FILE', __FILE__ );
 define( 'AISA_PATH', plugin_dir_path( __FILE__ ) );
 
 /**

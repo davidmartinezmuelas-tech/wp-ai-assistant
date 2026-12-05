@@ -23,3 +23,6 @@ jobs:
 
       - name: Sintaxis del plugin (PHP 8.3)
         run: docker run --rm -v "$PWD:/app" -w /app php:8.3-cli sh -c 'find plugin -name "*.php" -print0 | xargs -0 -n1 php -l'
+
+      - name: Sintaxis del JavaScript del editor
+        run: docker run --rm -v "$PWD:/app" -w /app node:22-alpine sh -c 'for f in plugin/ai-summary-assistant/assets/*.js; do node --check "$f"; done'

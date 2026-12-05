@@ -16,6 +16,7 @@ final class Plugin {
 		add_shortcode( 'aisa_hello', array( $this, 'render_hello' ) );
 
 		( new Settings() )->register();
+		( new EditorAssets() )->register();
 		( new RestController( $this->make_summarizer() ) )->register();
 	}
 
