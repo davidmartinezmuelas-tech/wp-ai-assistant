@@ -2,28 +2,46 @@
 /**
  * Plugin Name: AI Summary Assistant
  * Description: Genera resumenes de entradas con la API de Claude. Proyecto de aprendizaje de WordPress/PHP.
- * Version: 0.1.0
+ * Version: 0.2.0
  * Requires PHP: 8.1
  * Author: David Martinez Muelas
  * License: GPL-2.0-or-later
  * Text Domain: ai-summary-assistant
  */
 
+declare( strict_types=1 );
+
 // Si alguien abre este fichero directamente (sin pasar por WordPress), salimos.
-// ABSPATH solo existe cuando WordPress ya se ha cargado.
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'AISA_VERSION', '0.1.0' );
+define( 'AISA_VERSION', '0.2.0' );
 define( 'AISA_PATH', plugin_dir_path( __FILE__ ) );
 
 /**
- * Fase 0: shortcode de prueba.
- * En una entrada o pagina escribe [aisa_hello] y WordPress lo sustituye por este HTML.
- * add_shortcode( nombre, funcion_callback ) es un "hook" de WordPress.
+ * Autoload PSR-4 minimo: la clase AiSummaryAssistant\Foo se busca en src/Foo.php.
+ * Asi no hay que hacer require de cada fichero a mano.
+ * En la fase 4 lo sustituiremos por el autoload de Composer.
  */
-function aisa_hello_shortcode(): string {
-	return '<p>' . esc_html__( 'Hola desde AI Summary Assistant', 'ai-summary-assistant' ) . '</p>';
-}
-add_shortcode( 'aisa_hello', 'aisa_hello_shortcode' );
+spl_autoload_register(
+	static function ( string $class ): void {
+		$prefix = 'AiSummaryAssistant\\';
+		if ( ! str_starts_with( $class, $prefix ) ) {
+			return;
+		}
+		$relative = substr( $class, strlen( $prefix ) );
+		$file     = AISA_PATH . 'src/' . str_replace( '\\', '/', $relative ) . '.php';
+		if ( is_readable( $file ) ) {
+			require $file;
+		}
+	}
+);
+
+// Arrancamos el plugin cuando WordPress ha cargado todos los plugins.
+add_action(
+	'plugins_loaded',
+	static function (): void {
+		( new AiSummaryAssistant\Plugin() )->register();
+	}
+);
