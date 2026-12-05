@@ -9,8 +9,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Pagina de ajustes en Ajustes > AI Summary.
- * Las claves de API NO se guardan en la base de datos: se leen de variables de
- * entorno (ver docker-compose.yml y .env).
+ * Las claves de API NO se guardan en la base de datos: se leen de una constante de
+ * wp-config.php o de variables de entorno (ver docker-compose.yml y .env).
  */
 final class Settings {
 
@@ -63,13 +63,21 @@ final class Settings {
 		return null;
 	}
 
-	/** Clave de API del proveedor, o cadena vacia si no esta configurada. */
+	/**
+	 * Clave de API del proveedor, o cadena vacia si no esta configurada.
+	 * Orden: constante en wp-config.php (lo habitual en hostings compartidos) y,
+	 * si no existe, variable de entorno (Docker, servidores propios).
+	 * Nunca se guarda en la base de datos.
+	 */
 	public static function api_key_for( string $provider ): string {
-		$env = self::ENV_KEYS[ $provider ] ?? null;
-		if ( null === $env ) {
+		$name = self::ENV_KEYS[ $provider ] ?? null;
+		if ( null === $name ) {
 			return '';
 		}
-		$key = getenv( $env );
+		if ( defined( $name ) && is_string( constant( $name ) ) && '' !== constant( $name ) ) {
+			return (string) constant( $name );
+		}
+		$key = getenv( $name );
 		return is_string( $key ) ? $key : '';
 	}
 
@@ -132,8 +140,8 @@ final class Settings {
 							<?php
 							echo esc_html(
 								'' !== self::api_key_for( $provider )
-									? __( 'configurada (variable de entorno)', 'ai-summary-assistant' )
-									: __( 'no configurada', 'ai-summary-assistant' )
+									? __( 'configurada', 'ai-summary-assistant' )
+									: __( 'no configurada (define la constante en wp-config.php o la variable de entorno)', 'ai-summary-assistant' )
 							);
 							?>
 						</strong>

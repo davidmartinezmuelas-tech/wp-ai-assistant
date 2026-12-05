@@ -4,6 +4,25 @@ Plugin de WordPress que resume entradas usando IA (Groq con capa gratuita o la A
 
 Estado: boton "Resumir" en el editor de bloques funcionando, probado con API real (Groq gratis; Claude opcional). Falta despliegue.
 
+## Demo en el navegador (sin instalar nada)
+
+[Abrir en WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/davidmartinezmuelas-tech/wp-ai-assistant/main/blueprint.json)
+
+Instala el plugin desde este repositorio en un WordPress temporal que corre en tu navegador y abre una entrada de ejemplo con el panel "Resumen con IA". Sin clave de API, el panel usa el resumidor local (devuelve las primeras palabras, no resume de verdad).
+
+## Instalar en un WordPress real
+
+1. Descarga `ai-summary-assistant-vX.Y.Z.zip` de la pagina de Releases.
+2. En WordPress: Plugins, Anadir plugin, Subir plugin, y activa.
+3. Para resumenes reales, define una clave en `wp-config.php` (antes de la linea "That's all, stop editing"):
+
+```php
+define( 'GROQ_API_KEY', 'tu-clave' );        // Groq tiene capa gratuita
+// define( 'ANTHROPIC_API_KEY', 'tu-clave' ); // opcional, de pago
+```
+
+Tambien vale una variable de entorno del servidor con el mismo nombre. Las claves nunca se guardan en la base de datos. Requisitos: PHP 8.1 o superior.
+
 ## Requisitos
 
 - Docker Desktop

@@ -1,0 +1,33 @@
+name: Release
+
+# Al subir una etiqueta (por ejemplo v0.6.0) se prueba el plugin, se empaqueta en un .zip
+# instalable desde Plugins > Anadir plugin > Subir plugin, y se publica como release en GitHub.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependencias
+        run: docker run --rm -v "$PWD:/app" -w /app composer:2 composer install --no-interaction --prefer-dist
+
+      - name: PHPUnit (PHP 8.3)
+        run: docker run --rm -v "$PWD:/app" -w /app php:8.3-cli php vendor/bin/phpunit
+
+      # El zip lleva solo la carpeta del plugin (sin tests, Docker ni composer).
+      - name: Empaquetar plugin
+        run: |
+          cd plugin
+          zip -r "../ai-summary-assistant-${GITHUB_REF_NAME}.zip" ai-summary-assistant -x '*.DS_Store'
+
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" "ai-summary-assistant-${GITHUB_REF_NAME}.zip" --title "$GITHUB_REF_NAME" --generate-notes
