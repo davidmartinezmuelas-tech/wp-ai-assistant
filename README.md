@@ -2,7 +2,7 @@
 
 Plugin de WordPress que resume entradas usando la API de Claude. Proyecto de aprendizaje de WordPress y PHP, construido en publico.
 
-Estado: fase 1 completada (clases y autoload).
+Estado: fase 2 completada (ajustes y endpoint REST con resumidor local). Siguiente: llamada a la API de Claude.
 
 ## Requisitos
 

@@ -14,6 +14,9 @@ final class Plugin {
 
 	public function register(): void {
 		add_shortcode( 'aisa_hello', array( $this, 'render_hello' ) );
+
+		( new Settings() )->register();
+		( new RestController( new LocalSummarizer() ) )->register();
 	}
 
 	/**
