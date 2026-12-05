@@ -1,8 +1,8 @@
 # WP AI Assistant
 
-Plugin de WordPress que resume entradas usando la API de Claude. Proyecto de aprendizaje de WordPress y PHP, construido en publico.
+Plugin de WordPress que resume entradas usando IA (Groq con capa gratuita o la API de Claude). Proyecto de aprendizaje de WordPress y PHP, construido en publico.
 
-Estado: fases 0 a 4 hechas (plugin, ajustes, REST, cliente de Claude, tests y CI). Falta probar con clave real y despliegue.
+Estado: fases 0 a 4 hechas y probadas con API real (Groq gratis y Claude). Falta despliegue.
 
 ## Requisitos
 
@@ -33,7 +33,7 @@ Parar: `docker compose down`. Borrar tambien los datos: `docker compose down -v`
 0. Entorno y plugin minimo (shortcode)
 1. PHP basico y estructura del plugin con clases
 2. Pagina de ajustes y endpoint REST
-3. Llamada a la API de Claude (hecho, probado con respuestas simuladas)
+3. Llamada a la API de IA: Groq (gratis) y Claude (hecho)
 4. Tests (PHPUnit) y CI (GitHub Actions) (hecho)
 5. Despliegue
 
@@ -50,4 +50,4 @@ docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli php vendor/bin/phpunit
 
 ## Privacidad
 
-Con clave de API configurada, el contenido de la entrada se envia a Anthropic para generar el resumen. Sin clave, el plugin usa un resumidor local que no envia nada.
+Con clave de API configurada, el contenido de la entrada se envia al proveedor elegido (Groq o Anthropic) para generar el resumen. Sin clave, el plugin usa un resumidor local que no envia nada.

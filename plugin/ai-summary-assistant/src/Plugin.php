@@ -20,13 +20,23 @@ final class Plugin {
 	}
 
 	/**
-	 * Con clave de API en el entorno usa Claude; sin ella, el resumidor local de prueba.
+	 * Elige el resumidor segun el modelo de Ajustes. Si el proveedor del modelo no tiene
+	 * clave en el entorno, usa el resumidor local de prueba (no envia nada a ningun sitio).
 	 */
 	private function make_summarizer(): Summarizer {
-		if ( Settings::has_api_key() ) {
-			return new ClaudeClient( (string) getenv( 'ANTHROPIC_API_KEY' ), Settings::get_model() );
+		$model    = Settings::get_model();
+		$provider = Settings::provider_for( $model );
+		$key      = null === $provider ? '' : Settings::api_key_for( $provider );
+
+		if ( '' === $key ) {
+			return new LocalSummarizer();
 		}
-		return new LocalSummarizer();
+
+		return match ( $provider ) {
+			Settings::PROVIDER_GROQ   => new GroqClient( $key, $model ),
+			Settings::PROVIDER_CLAUDE => new ClaudeClient( $key, $model ),
+			default                   => new LocalSummarizer(),
+		};
 	}
 
 	/**

@@ -27,19 +27,23 @@ final class ClaudeClientTest extends TestCase {
 		$this->assertArrayNotHasKey( 'temperature', $body );
 	}
 
-	public function test_build_body_truncates_long_input(): void {
-		$body = $this->decode( ClaudeClient::build_body( 'm', str_repeat( 'a', ClaudeClient::MAX_INPUT_CHARS + 500 ) ) );
-		$this->assertSame( ClaudeClient::MAX_INPUT_CHARS, strlen( $body['messages'][0]['content'] ) );
-	}
-
 	public function test_build_body_keeps_unicode(): void {
 		$json = ClaudeClient::build_body( 'm', 'Canción de año' );
 		$this->assertStringContainsString( 'Canción de año', $json );
 	}
 
-	public function test_build_body_rejects_invalid_utf8(): void {
-		$this->expectException( \RuntimeException::class );
-		ClaudeClient::build_body( 'm', "texto \xB1 roto" );
+	public function test_summarize_rejects_invalid_utf8_without_calling_api(): void {
+		$called    = false;
+		$transport = function () use ( &$called ): array {
+			$called = true;
+			return array( 200, '{}' );
+		};
+		try {
+			( new ClaudeClient( 'k', 'm', $transport ) )->summarize( "texto \xB1 roto" );
+			$this->fail( 'Debia lanzar excepcion' );
+		} catch ( \RuntimeException $e ) {
+			$this->assertFalse( $called );
+		}
 	}
 
 	public function test_parse_response_joins_text_blocks_and_ignores_others(): void {

@@ -9,33 +9,78 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Pagina de ajustes en Ajustes > AI Summary.
- * La clave de la API NO se guarda en la base de datos: se lee de la variable
- * de entorno ANTHROPIC_API_KEY (ver docker-compose.yml y .env).
+ * Las claves de API NO se guardan en la base de datos: se leen de variables de
+ * entorno (ver docker-compose.yml y .env).
  */
 final class Settings {
 
 	public const OPTION_MODEL = 'aisa_model';
 	public const GROUP        = 'aisa_settings';
 	public const PAGE_SLUG    = 'aisa-settings';
-	public const DEFAULT      = 'claude-haiku-5-5';
 
-	/** @return array<string,string> id => etiqueta */
-	public static function models(): array {
+	public const PROVIDER_GROQ   = 'groq';
+	public const PROVIDER_CLAUDE = 'claude';
+
+	/** Variable de entorno de cada proveedor. */
+	private const ENV_KEYS = array(
+		self::PROVIDER_GROQ   => 'GROQ_API_KEY',
+		self::PROVIDER_CLAUDE => 'ANTHROPIC_API_KEY',
+	);
+
+	/**
+	 * Proveedor => etiqueta y modelos (id => etiqueta).
+	 *
+	 * @return array<string,array{label:string,models:array<string,string>}>
+	 */
+	public static function providers(): array {
 		return array(
-			'claude-haiku-5-5'  => 'Haiku 5.5 (rapido y barato)',
-			'claude-sonnet-5-5' => 'Sonnet 5.5',
-			'claude-opus-5-5'   => 'Opus 5.5',
+			self::PROVIDER_GROQ   => array(
+				'label'  => 'Groq (capa gratuita)',
+				'models' => array(
+					'openai/gpt-oss-20b'  => 'GPT-OSS 20B (rapido)',
+					'openai/gpt-oss-120b' => 'GPT-OSS 120B',
+					'qwen/qwen3.8-27b'    => 'Qwen 3.8 27B',
+				),
+			),
+			self::PROVIDER_CLAUDE => array(
+				'label'  => 'Claude (Anthropic, de pago)',
+				'models' => array(
+					'claude-haiku-5-5'  => 'Haiku 5.5 (rapido y barato)',
+					'claude-sonnet-5-5' => 'Sonnet 5.5',
+					'claude-opus-5-5'   => 'Opus 5.5',
+				),
+			),
 		);
 	}
 
-	public static function get_model(): string {
-		$model = (string) get_option( self::OPTION_MODEL, self::DEFAULT );
-		return array_key_exists( $model, self::models() ) ? $model : self::DEFAULT;
+	/** Proveedor al que pertenece un modelo, o null si el modelo es desconocido. */
+	public static function provider_for( string $model ): ?string {
+		foreach ( self::providers() as $provider => $info ) {
+			if ( array_key_exists( $model, $info['models'] ) ) {
+				return $provider;
+			}
+		}
+		return null;
 	}
 
-	public static function has_api_key(): bool {
-		$key = getenv( 'ANTHROPIC_API_KEY' );
-		return is_string( $key ) && '' !== $key;
+	/** Clave de API del proveedor, o cadena vacia si no esta configurada. */
+	public static function api_key_for( string $provider ): string {
+		$env = self::ENV_KEYS[ $provider ] ?? null;
+		if ( null === $env ) {
+			return '';
+		}
+		$key = getenv( $env );
+		return is_string( $key ) ? $key : '';
+	}
+
+	/** Modelo por defecto: el primero de Groq si hay clave de Groq, si no Haiku. */
+	public static function default_model(): string {
+		return '' !== self::api_key_for( self::PROVIDER_GROQ ) ? 'openai/gpt-oss-20b' : 'claude-haiku-5-5';
+	}
+
+	public static function get_model(): string {
+		$model = (string) get_option( self::OPTION_MODEL, '' );
+		return null !== self::provider_for( $model ) ? $model : self::default_model();
 	}
 
 	public function register(): void {
@@ -59,7 +104,6 @@ final class Settings {
 			self::OPTION_MODEL,
 			array(
 				'type'              => 'string',
-				'default'           => self::DEFAULT,
 				'sanitize_callback' => array( $this, 'sanitize_model' ),
 			)
 		);
@@ -68,7 +112,7 @@ final class Settings {
 	/** Lista blanca: solo se aceptan modelos conocidos. */
 	public function sanitize_model( mixed $value ): string {
 		$value = is_string( $value ) ? sanitize_text_field( $value ) : '';
-		return array_key_exists( $value, self::models() ) ? $value : self::DEFAULT;
+		return null !== self::provider_for( $value ) ? $value : self::default_model();
 	}
 
 	public function render_page(): void {
@@ -79,18 +123,23 @@ final class Settings {
 		?>
 		<div class="wrap">
 			<h1><?php echo esc_html( get_admin_page_title() ); ?></h1>
-			<p>
-				<?php esc_html_e( 'Clave de la API:', 'ai-summary-assistant' ); ?>
-				<strong>
-					<?php
-					echo esc_html(
-						self::has_api_key()
-							? __( 'configurada (variable de entorno)', 'ai-summary-assistant' )
-							: __( 'NO configurada. Define ANTHROPIC_API_KEY en .env', 'ai-summary-assistant' )
-					);
-					?>
-				</strong>
-			</p>
+			<h2><?php esc_html_e( 'Claves de API', 'ai-summary-assistant' ); ?></h2>
+			<ul>
+				<?php foreach ( self::providers() as $provider => $info ) : ?>
+					<li>
+						<?php echo esc_html( $info['label'] ); ?>:
+						<strong>
+							<?php
+							echo esc_html(
+								'' !== self::api_key_for( $provider )
+									? __( 'configurada (variable de entorno)', 'ai-summary-assistant' )
+									: __( 'no configurada', 'ai-summary-assistant' )
+							);
+							?>
+						</strong>
+					</li>
+				<?php endforeach; ?>
+			</ul>
 			<form method="post" action="options.php">
 				<?php settings_fields( self::GROUP ); ?>
 				<table class="form-table" role="presentation">
@@ -98,12 +147,17 @@ final class Settings {
 						<th scope="row"><label for="aisa_model"><?php esc_html_e( 'Modelo', 'ai-summary-assistant' ); ?></label></th>
 						<td>
 							<select id="aisa_model" name="<?php echo esc_attr( self::OPTION_MODEL ); ?>">
-								<?php foreach ( self::models() as $id => $label ) : ?>
-									<option value="<?php echo esc_attr( $id ); ?>" <?php selected( $current, $id ); ?>>
-										<?php echo esc_html( $label ); ?>
-									</option>
+								<?php foreach ( self::providers() as $info ) : ?>
+									<optgroup label="<?php echo esc_attr( $info['label'] ); ?>">
+										<?php foreach ( $info['models'] as $id => $label ) : ?>
+											<option value="<?php echo esc_attr( $id ); ?>" <?php selected( $current, $id ); ?>>
+												<?php echo esc_html( $label ); ?>
+											</option>
+										<?php endforeach; ?>
+									</optgroup>
 								<?php endforeach; ?>
 							</select>
+							<p class="description"><?php esc_html_e( 'Si el proveedor del modelo no tiene clave, se usa un resumidor local de prueba.', 'ai-summary-assistant' ); ?></p>
 						</td>
 					</tr>
 				</table>
