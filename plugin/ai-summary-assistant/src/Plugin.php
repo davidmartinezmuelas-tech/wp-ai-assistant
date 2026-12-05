@@ -16,7 +16,17 @@ final class Plugin {
 		add_shortcode( 'aisa_hello', array( $this, 'render_hello' ) );
 
 		( new Settings() )->register();
-		( new RestController( new LocalSummarizer() ) )->register();
+		( new RestController( $this->make_summarizer() ) )->register();
+	}
+
+	/**
+	 * Con clave de API en el entorno usa Claude; sin ella, el resumidor local de prueba.
+	 */
+	private function make_summarizer(): Summarizer {
+		if ( Settings::has_api_key() ) {
+			return new ClaudeClient( (string) getenv( 'ANTHROPIC_API_KEY' ), Settings::get_model() );
+		}
+		return new LocalSummarizer();
 	}
 
 	/**

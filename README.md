@@ -2,7 +2,7 @@
 
 Plugin de WordPress que resume entradas usando la API de Claude. Proyecto de aprendizaje de WordPress y PHP, construido en publico.
 
-Estado: fase 2 completada (ajustes y endpoint REST con resumidor local). Siguiente: llamada a la API de Claude.
+Estado: fases 0 a 4 hechas (plugin, ajustes, REST, cliente de Claude, tests y CI). Falta probar con clave real y despliegue.
 
 ## Requisitos
 
@@ -33,10 +33,21 @@ Parar: `docker compose down`. Borrar tambien los datos: `docker compose down -v`
 0. Entorno y plugin minimo (shortcode)
 1. PHP basico y estructura del plugin con clases
 2. Pagina de ajustes y endpoint REST
-3. Llamada a la API de Claude
-4. Tests (PHPUnit) y CI (GitHub Actions)
+3. Llamada a la API de Claude (hecho, probado con respuestas simuladas)
+4. Tests (PHPUnit) y CI (GitHub Actions) (hecho)
 5. Despliegue
 
 ## Seguridad
 
 La clave de la API va en `.env`, que esta en `.gitignore`. Nunca se sube al repositorio.
+
+## Tests
+
+```powershell
+docker run --rm -v "${PWD}:/app" -w /app composer:2 composer install
+docker run --rm -v "${PWD}:/app" -w /app php:8.3-cli php vendor/bin/phpunit
+```
+
+## Privacidad
+
+Con clave de API configurada, el contenido de la entrada se envia a Anthropic para generar el resumen. Sin clave, el plugin usa un resumidor local que no envia nada.

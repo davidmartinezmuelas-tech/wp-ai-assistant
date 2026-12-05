@@ -1,0 +1,25 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  phpunit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Mismos comandos que en local: composer en su imagen, tests en PHP 8.3 (version objetivo del plugin).
+      - name: Instalar dependencias
+        run: docker run --rm -v "$PWD:/app" -w /app composer:2 composer install --no-interaction --prefer-dist
+
+      - name: PHPUnit (PHP 8.3)
+        run: docker run --rm -v "$PWD:/app" -w /app php:8.3-cli php vendor/bin/phpunit
+
+      - name: Sintaxis del plugin (PHP 8.3)
+        run: docker run --rm -v "$PWD:/app" -w /app php:8.3-cli sh -c 'find plugin -name "*.php" -print0 | xargs -0 -n1 php -l'
